@@ -1,0 +1,962 @@
+import { FormEvent, useRef, useState } from 'react';
+import { BlogModal } from './components/BlogModal';
+import { BrandMark } from './components/BrandMark';
+import { FaqModal, InfoModalMode } from './components/FaqModal';
+import { Navbar } from './components/Navbar';
+import { ResilientImage } from './components/ResilientImage';
+import { ServiceModal } from './components/ServiceModal';
+import { WhatsAppWidget } from './components/WhatsAppWidget';
+import {
+  ACCOMPANIMENT_PILLARS,
+  BLOG_ARTICLES,
+  BlogArticle,
+  IMAGES,
+  PROCESS_STEPS,
+  SERVICES,
+  ServiceItem,
+  TRUST_ITEMS,
+} from './data/novawayData';
+
+interface FormErrors {
+  name?: string;
+  email?: string;
+  phone?: string;
+}
+
+interface SubmittedInquiry {
+  referenceId: string;
+  name: string;
+  email: string;
+  phone: string;
+  processType: string;
+}
+
+export default function App() {
+  const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
+  const [activeArticle, setActiveArticle] = useState<BlogArticle | null>(null);
+  const [showBlogArchive, setShowBlogArchive] = useState(false);
+  const [infoModalMode, setInfoModalMode] = useState<InfoModalMode>(null);
+
+  // Contact form state
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [processType, setProcessType] = useState(SERVICES[0].title);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittedInquiry, setSubmittedInquiry] = useState<SubmittedInquiry | null>(
+    null
+  );
+
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const scrollToContactAndFocus = (prefillService?: string) => {
+    if (prefillService) {
+      setProcessType(prefillService);
+      setSubmittedInquiry(null);
+    }
+    const target = document.getElementById('formulario-contacto') || document.getElementById('contacto');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth' });
+    }
+    setTimeout(() => {
+      nameInputRef.current?.focus();
+    }, 350);
+  };
+
+  const validateForm = (): FormErrors => {
+    const nextErrors: FormErrors = {};
+    if (name.trim().length < 2) {
+      nextErrors.name = 'Ingresa tu nombre completo.';
+    }
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailPattern.test(email.trim())) {
+      nextErrors.email = 'Ingresa un correo electrónico válido.';
+    }
+    const digitsOnly = phone.replace(/\D/g, '');
+    if (digitsOnly.length < 7) {
+      nextErrors.phone = 'Ingresa un número de teléfono válido (mínimo 7 dígitos).';
+    }
+    return nextErrors;
+  };
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const validationErrors = validateForm();
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    setTimeout(() => {
+      const refNum = `NW-${Math.floor(100000 + Math.random() * 900000)}`;
+      setSubmittedInquiry({
+        referenceId: refNum,
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        processType,
+      });
+      setIsSubmitting(false);
+    }, 350);
+  };
+
+  const handleResetForm = () => {
+    setSubmittedInquiry(null);
+    setName('');
+    setEmail('');
+    setPhone('');
+    setErrors({});
+    setTimeout(() => {
+      nameInputRef.current?.focus();
+    }, 100);
+  };
+
+  const featuredArticles = BLOG_ARTICLES.filter((a) => a.featured);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-surface text-on-surface font-body">
+      {/* A. Barra de navegación fija */}
+      <Navbar
+        onOpenFaq={() => setInfoModalMode('faq')}
+        onNavigateContact={() => scrollToContactAndFocus()}
+      />
+
+      <main className="flex-1">
+        {/* B. Hero principal */}
+        <section id="inicio" className="bg-surface py-section-sm lg:py-section-lg">
+          <div className="max-w-6xl mx-auto px-gutter-md lg:px-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg lg:gap-gutter-xl items-center">
+            <div className="lg:col-span-6 flex flex-col gap-gutter-md lg:gap-gutter-lg">
+              <div className="inline-flex items-center gap-gutter-xs lg:gap-gutter-sm self-start px-3 py-1 lg:py-1.5 rounded-full bg-primary-container text-on-primary-container">
+                <span
+                  className="material-symbols-outlined text-body-sm lg:text-body-md text-secondary"
+                  aria-hidden="true"
+                >
+                  verified_user
+                </span>
+                <span className="lg:hidden font-label text-label-sm">
+                  Gestión administrativa en EE. UU.
+                </span>
+                <span className="hidden lg:inline font-label text-label-md">
+                  Gestión administrativa y documental en EE. UU.
+                </span>
+              </div>
+
+              <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-on-surface text-balance">
+                Tu proceso migratorio merece organización, seguimiento y acompañamiento.
+              </h1>
+
+              <p className="font-body text-body-md lg:text-body-lg text-on-surface-variant text-pretty max-w-prose">
+                Te ayudamos a gestionar y organizar la documentación de tus trámites migratorios en Estados Unidos, con un acompañamiento cercano y en coordinación con abogados independientes cuando tu caso requiere servicios legales.
+              </p>
+
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-gutter-sm sm:gap-gutter-md pt-gutter-xs lg:pt-gutter-sm">
+                <a
+                  href="#servicios"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection('servicios');
+                  }}
+                  className="order-2 sm:order-1 inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded border border-azul-marino bg-surface text-azul-marino font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary whitespace-nowrap"
+                >
+                  <span>Conoce nuestros servicios</span>
+                </a>
+
+                <a
+                  href="#contacto"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToContactAndFocus();
+                  }}
+                  className="order-1 sm:order-2 inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded bg-secondary text-on-secondary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-azul-marino focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary whitespace-nowrap"
+                >
+                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                    chat
+                  </span>
+                  <span>Habla con nuestro equipo</span>
+                </a>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <div className="rounded-md lg:rounded-lg overflow-hidden border border-outline-variant/50 bg-surface-container-low">
+                <ResilientImage
+                  src={IMAGES.heroFamily}
+                  alt="Asesora de Novaway Services revisando documentos organizados junto a una familia en una oficina luminosa"
+                  fallbackTitle="Acompañamiento cercano en español"
+                  fallbackIcon="verified_user"
+                  className="w-full h-56 sm:h-72 lg:h-96 object-cover"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* C. Sección de servicios */}
+        <section
+          id="servicios"
+          className="bg-surface-container-low py-section-sm lg:py-section-lg"
+        >
+          <div className="max-w-6xl mx-auto px-gutter-md lg:px-gutter-xl flex flex-col gap-gutter-lg lg:gap-gutter-xl">
+            <div className="flex flex-col gap-gutter-xs lg:gap-gutter-sm max-w-2xl">
+              <span className="lg:hidden font-label text-label-md text-secondary">
+                Nuestros servicios
+              </span>
+              <span className="hidden lg:inline font-label text-label-md text-secondary">
+                Acompañamiento administrativo por tipo de trámite
+              </span>
+              <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+                Soluciones para acompañar tu proceso migratorio
+              </h2>
+              <p className="hidden lg:block font-body text-body-md text-on-surface-variant text-pretty">
+                Organizamos tu expediente administrativo y documental en cada etapa. Cuando un trámite requiere representación jurídica, coordinamos con abogados independientes.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-stretch">
+              {SERVICES.map((service) => (
+                <article
+                  key={service.id}
+                  className={`${service.colSpanDesktop} h-full bg-surface rounded-md border border-outline-variant/60 p-gutter-md lg:p-gutter-lg flex flex-col justify-between gap-gutter-sm lg:gap-gutter-md transition-colors duration-state-change hover:border-secondary`}
+                >
+                  <div className="flex flex-col gap-gutter-sm">
+                    {/* Mobile compact header vs Desktop icon block */}
+                    <div className="flex items-center gap-gutter-sm lg:flex-col lg:items-start">
+                      <div className="w-9 h-9 lg:w-10 lg:h-10 rounded bg-primary-container text-secondary flex items-center justify-center shrink-0">
+                        <span className="material-symbols-outlined" aria-hidden="true">
+                          {service.icon}
+                        </span>
+                      </div>
+                      <h3 className="font-headline text-headline-sm lg:text-title-md text-on-surface">
+                        {service.title}
+                      </h3>
+                    </div>
+
+                    <p className="lg:hidden font-body text-body-sm text-on-surface-variant text-pretty">
+                      {service.descriptionMobile}
+                    </p>
+                    <p className="hidden lg:block font-body text-body-sm text-on-surface-variant text-pretty">
+                      {service.descriptionDesktop}
+                    </p>
+                  </div>
+
+                  <footer>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedService(service)}
+                      className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-secondary hover:text-azul-marino transition-colors duration-state-change cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary rounded"
+                    >
+                      <span>Conocer más</span>
+                      <span
+                        className="material-symbols-outlined text-body-md"
+                        aria-hidden="true"
+                      >
+                        arrow_forward
+                      </span>
+                    </button>
+                  </footer>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* D. Sección "¿Cómo te acompañamos?" */}
+        <section id="nosotros" className="bg-surface py-section-sm lg:py-section-lg">
+          <div className="max-w-6xl mx-auto px-gutter-md lg:px-gutter-xl flex flex-col gap-gutter-lg lg:gap-gutter-xl">
+            <div className="flex flex-col gap-gutter-sm max-w-2xl">
+              <span className="hidden lg:inline font-label text-label-md text-secondary">
+                Nuestro modelo de trabajo
+              </span>
+              <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+                ¿Cómo te acompañamos?
+              </h2>
+              <p className="hidden lg:block font-body text-body-md text-on-surface-variant text-pretty">
+                Definimos con claridad nuestro alcance administrativo para que tu documentación esté siempre al día y coordinada cuando necesites respaldo legal.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md lg:gap-gutter-lg items-stretch">
+              {ACCOMPANIMENT_PILLARS.map((pillar) => (
+                <article
+                  key={pillar.id}
+                  className="h-full bg-surface-container-low rounded-md border border-outline-variant/50 p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-xs lg:gap-gutter-md"
+                >
+                  <div
+                    className={`hidden lg:flex w-12 h-12 rounded ${pillar.bgClass} items-center justify-center shrink-0`}
+                  >
+                    <span className="material-symbols-outlined" aria-hidden="true">
+                      {pillar.icon}
+                    </span>
+                  </div>
+                  <h3 className="font-headline text-title-md text-on-surface">
+                    {pillar.title}
+                  </h3>
+                  <p className="font-body text-body-sm lg:text-body-md text-on-surface-variant text-pretty">
+                    {pillar.description}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* E. Sección de confianza */}
+        <section className="bg-surface-container-low py-section-sm lg:py-section-lg">
+          <div className="max-w-6xl mx-auto px-gutter-md lg:px-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg lg:gap-gutter-xl items-center">
+            <div className="order-2 lg:order-1 lg:col-span-6">
+              <div className="rounded-md lg:rounded-lg overflow-hidden border border-outline-variant/50 bg-surface">
+                <ResilientImage
+                  src={IMAGES.trustFiles}
+                  alt="Familia hispana revisando sus carpetas de documentos migratorios con tranquilidad en su hogar"
+                  fallbackTitle="Expedientes ordenados y confidenciales"
+                  fallbackIcon="inventory_2"
+                  className="w-full h-52 sm:h-72 lg:h-96 object-cover"
+                />
+              </div>
+            </div>
+
+            <div className="order-1 lg:order-2 lg:col-span-6 flex flex-col gap-gutter-md lg:gap-gutter-lg">
+              <div className="flex flex-col gap-gutter-sm">
+                <span className="hidden lg:inline font-label text-label-md text-secondary">
+                  Cercanía y respaldo real
+                </span>
+                <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+                  Un proceso organizado comienza con información clara
+                </h2>
+              </div>
+
+              <ul className="hidden lg:grid grid-cols-1 gap-gutter-md">
+                {TRUST_ITEMS.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex items-center gap-gutter-md bg-surface p-gutter-md rounded border border-outline-variant/50"
+                  >
+                    <span
+                      className="material-symbols-outlined text-secondary shrink-0"
+                      aria-hidden="true"
+                    >
+                      {item.icon}
+                    </span>
+                    <span className="font-body text-body-md text-on-surface min-w-0">
+                      {item.textDesktop}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Mobile-only trust checklist placed below the image to match Mobile Stitch order */}
+            <ul className="order-3 lg:hidden flex flex-col gap-gutter-sm">
+              {TRUST_ITEMS.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-center gap-gutter-sm bg-surface p-3 rounded border border-outline-variant/50"
+                >
+                  <span
+                    className="material-symbols-outlined text-secondary shrink-0"
+                    aria-hidden="true"
+                  >
+                    {item.icon}
+                  </span>
+                  <span className="font-body text-body-sm text-on-surface min-w-0">
+                    {item.textMobile}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* F. Sección "Nuestro proceso de trabajo" */}
+        <section id="proceso" className="bg-surface py-section-sm lg:py-section-lg">
+          <div className="max-w-6xl mx-auto px-gutter-md lg:px-gutter-xl flex flex-col gap-gutter-lg lg:gap-gutter-xl">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
+              <div className="flex flex-col gap-gutter-sm max-w-2xl">
+                <span className="hidden lg:inline font-label text-label-md text-secondary">
+                  Paso a paso
+                </span>
+                <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+                  Nuestro proceso de trabajo
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setInfoModalMode('faq')}
+                className="self-start sm:self-auto inline-flex items-center gap-gutter-xs font-label text-label-md text-secondary hover:text-azul-marino transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary rounded"
+              >
+                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  help_outline
+                </span>
+                <span>Ver preguntas frecuentes</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter-md lg:gap-gutter-lg items-stretch">
+              {PROCESS_STEPS.map((step) => (
+                <div
+                  key={step.number}
+                  className="h-full flex lg:flex-col items-start gap-gutter-md bg-surface-container-low rounded-md p-gutter-md border border-outline-variant/50"
+                >
+                  <div className="flex items-center gap-gutter-sm shrink-0">
+                    <span
+                      className={`w-8 h-8 rounded-full ${step.badgeClass} flex items-center justify-center font-label text-label-md shrink-0 tabular-nums`}
+                    >
+                      {step.number}
+                    </span>
+                    <span className="hidden lg:inline font-label text-label-sm text-secondary">
+                      {step.stageLabel}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col gap-gutter-xs lg:gap-gutter-sm">
+                    <h3 className="font-headline text-label-lg text-on-surface text-balance">
+                      {step.title}
+                    </h3>
+                    <p className="lg:hidden font-body text-body-sm text-on-surface-variant text-pretty">
+                      {step.descriptionMobile}
+                    </p>
+                    <p className="hidden lg:block font-body text-body-sm text-on-surface-variant text-pretty">
+                      {step.descriptionDesktop}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* G. Blog y actualidad migratoria */}
+        <section
+          id="blog"
+          className="bg-surface-container-low py-section-sm lg:py-section-lg"
+        >
+          <div className="max-w-6xl mx-auto px-gutter-md lg:px-gutter-xl flex flex-col gap-gutter-lg lg:gap-gutter-xl">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-lg">
+              <div className="flex flex-col gap-gutter-sm max-w-2xl">
+                <span className="hidden lg:inline font-label text-label-md text-secondary">
+                  Blog y actualidad migratoria
+                </span>
+                <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+                  Información que te ayuda a estar preparado
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveArticle(null);
+                  setShowBlogArchive(true);
+                }}
+                className="hidden lg:inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded border border-azul-marino bg-surface text-azul-marino font-label text-label-lg hover:bg-primary-container transition-colors duration-state-change shrink-0 cursor-pointer"
+              >
+                <span>Consultar todas las publicaciones</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md lg:gap-gutter-lg items-stretch">
+              {featuredArticles.map((article) => (
+                <article
+                  key={article.id}
+                  className="h-full bg-surface rounded-md border border-outline-variant/60 overflow-hidden flex flex-col justify-between"
+                >
+                  <div>
+                    <ResilientImage
+                      src={article.imageUrl || ''}
+                      alt={article.imageAlt}
+                      fallbackTitle={article.category}
+                      fallbackIcon="article"
+                      className="w-full h-44 lg:h-48 object-cover"
+                    />
+                    <div className="p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-sm">
+                      <div className="flex items-center justify-between gap-gutter-sm">
+                        <span className="px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">
+                          {article.category}
+                        </span>
+                        <span className="font-label text-label-sm text-on-surface-variant tabular-nums">
+                          {article.date}
+                        </span>
+                      </div>
+                      <h3 className="font-headline text-title-md text-on-surface text-balance">
+                        {article.title}
+                      </h3>
+                      <p className="hidden lg:block font-body text-body-sm text-on-surface-variant text-pretty">
+                        {article.excerpt}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="px-gutter-md pb-gutter-md lg:px-gutter-lg lg:pb-gutter-lg">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowBlogArchive(false);
+                        setActiveArticle(article);
+                      }}
+                      className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-secondary hover:text-azul-marino transition-colors cursor-pointer"
+                    >
+                      <span>Leer artículo</span>
+                      <span
+                        className="material-symbols-outlined text-body-md"
+                        aria-hidden="true"
+                      >
+                        arrow_forward
+                      </span>
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveArticle(null);
+                setShowBlogArchive(true);
+              }}
+              className="lg:hidden w-full inline-flex items-center justify-center px-gutter-md py-3 rounded border border-azul-marino bg-surface text-azul-marino font-label text-label-lg hover:bg-primary-container transition-colors cursor-pointer"
+            >
+              <span>Consultar todas las publicaciones</span>
+            </button>
+          </div>
+        </section>
+
+        {/* H. Llamado a la acción + Formulario breve de contacto */}
+        <section
+          id="contacto"
+          className="bg-azul-marino text-on-primary py-section-sm lg:py-section-lg"
+        >
+          <div className="max-w-6xl mx-auto px-gutter-md lg:px-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg lg:gap-gutter-xl items-center">
+            <div className="lg:col-span-6 flex flex-col gap-gutter-sm lg:gap-gutter-lg">
+              <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-primary text-balance">
+                ¿Tienes un proceso migratorio activo?
+              </h2>
+              <p className="font-body text-body-md lg:text-body-lg text-primary-container text-pretty max-w-prose">
+                Conoce cómo podemos ayudarte con la organización, gestión documental y seguimiento administrativo de tu proceso.
+              </p>
+              <div className="hidden lg:flex flex-wrap items-center gap-gutter-md">
+                <button
+                  type="button"
+                  onClick={() => scrollToContactAndFocus()}
+                  className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded bg-cta text-on-cta font-label text-label-lg hover:bg-secondary transition-colors duration-state-change cursor-pointer"
+                >
+                  <span>Contacta a nuestro equipo</span>
+                </button>
+              </div>
+            </div>
+
+            <div
+              id="formulario-contacto"
+              className="lg:col-span-6 bg-surface text-on-surface rounded-md lg:rounded-lg p-gutter-md lg:p-gutter-xl border border-outline-variant/40"
+            >
+              {submittedInquiry ? (
+                <div className="flex flex-col gap-gutter-md py-gutter-sm">
+                  <div className="w-12 h-12 rounded-full bg-success/15 text-success flex items-center justify-center">
+                    <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+                      check_circle
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span className="font-label text-label-md text-success">
+                      Solicitud recibida · Referencia{' '}
+                      <span className="tabular-nums">{submittedInquiry.referenceId}</span>
+                    </span>
+                    <h3 className="font-headline text-headline-md text-on-surface">
+                      Gracias, {submittedInquiry.name}
+                    </h3>
+                    <p className="font-body text-body-sm text-on-surface-variant">
+                      Nuestro equipo en español revisará tu solicitud para{' '}
+                      <strong className="text-on-surface">
+                        {submittedInquiry.processType}
+                      </strong>{' '}
+                      y se pondrá en contacto contigo al correo{' '}
+                      <span className="text-on-surface">{submittedInquiry.email}</span> o
+                      al teléfono{' '}
+                      <span className="tabular-nums text-on-surface">
+                        {submittedInquiry.phone}
+                      </span>
+                      .
+                    </p>
+                  </div>
+
+                  <div className="bg-surface-container-low rounded p-gutter-md border border-outline-variant/50">
+                    <p className="font-body text-body-sm text-on-surface-variant">
+                      Recordatorio: Novaway Services brinda gestión administrativa y documental. Si tu proceso requiere representación jurídica, coordinamos con abogados independientes.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleResetForm}
+                    className="self-start px-gutter-lg py-2.5 rounded border border-azul-marino bg-surface text-azul-marino font-label text-label-lg hover:bg-primary-container transition-colors cursor-pointer"
+                  >
+                    Enviar otra consulta
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <h3 className="hidden lg:block font-headline text-headline-md text-on-surface mb-gutter-xs">
+                    Agenda una consulta
+                  </h3>
+                  <p className="hidden lg:block font-body text-body-sm text-on-surface-variant mb-gutter-lg">
+                    Déjanos tus datos básicos y te contactamos en español.
+                  </p>
+
+                  <form
+                    className="flex flex-col gap-gutter-md"
+                    onSubmit={handleSubmit}
+                    noValidate
+                  >
+                    <label className="flex flex-col gap-gutter-xs">
+                      <span className="font-label text-label-md text-on-surface">
+                        Nombre
+                      </span>
+                      <input
+                        ref={nameInputRef}
+                        type="text"
+                        value={name}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+                        }}
+                        placeholder="Tu nombre completo"
+                        aria-invalid={Boolean(errors.name)}
+                        className="w-full rounded border border-outline-variant bg-surface px-3 lg:px-gutter-md py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:border-secondary focus-visible:ring-2 focus-visible:ring-secondary focus:outline-none"
+                      />
+                      {errors.name && (
+                        <span className="font-body text-label-sm text-cta">
+                          {errors.name}
+                        </span>
+                      )}
+                    </label>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                      <label className="flex flex-col gap-gutter-xs">
+                        <span className="font-label text-label-md text-on-surface">
+                          Correo electrónico
+                        </span>
+                        <input
+                          type="email"
+                          value={email}
+                          onChange={(e) => {
+                            setEmail(e.target.value);
+                            if (errors.email)
+                              setErrors((prev) => ({ ...prev, email: undefined }));
+                          }}
+                          placeholder="correo@ejemplo.com"
+                          inputMode="email"
+                          aria-invalid={Boolean(errors.email)}
+                          className="w-full rounded border border-outline-variant bg-surface px-3 lg:px-gutter-md py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:border-secondary focus-visible:ring-2 focus-visible:ring-secondary focus:outline-none"
+                        />
+                        {errors.email && (
+                          <span className="font-body text-label-sm text-cta">
+                            {errors.email}
+                          </span>
+                        )}
+                      </label>
+
+                      <label className="flex flex-col gap-gutter-xs">
+                        <span className="font-label text-label-md text-on-surface">
+                          Teléfono
+                        </span>
+                        <input
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => {
+                            setPhone(e.target.value);
+                            if (errors.phone)
+                              setErrors((prev) => ({ ...prev, phone: undefined }));
+                          }}
+                          placeholder="(305) 555-0194"
+                          inputMode="tel"
+                          aria-invalid={Boolean(errors.phone)}
+                          className="w-full rounded border border-outline-variant bg-surface px-3 lg:px-gutter-md py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant/70 focus:border-secondary focus-visible:ring-2 focus-visible:ring-secondary focus:outline-none"
+                        />
+                        {errors.phone && (
+                          <span className="font-body text-label-sm text-cta">
+                            {errors.phone}
+                          </span>
+                        )}
+                      </label>
+                    </div>
+
+                    <label className="flex flex-col gap-gutter-xs">
+                      <span className="font-label text-label-md text-on-surface">
+                        Tipo de proceso migratorio
+                      </span>
+                      <select
+                        value={processType}
+                        onChange={(e) => setProcessType(e.target.value)}
+                        className="w-full rounded border border-outline-variant bg-surface px-3 lg:px-gutter-md py-2.5 font-body text-body-md text-on-surface focus:border-secondary focus-visible:ring-2 focus-visible:ring-secondary focus:outline-none"
+                      >
+                        {SERVICES.map((s) => (
+                          <option key={s.id} value={s.title}>
+                            {s.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="mt-gutter-xs w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded bg-cta text-on-cta font-label text-label-lg hover:bg-azul-marino transition-colors duration-state-change cursor-pointer disabled:opacity-70"
+                    >
+                      {isSubmitting ? (
+                        <span>Enviando solicitud...</span>
+                      ) : (
+                        <>
+                          <span className="lg:hidden">Contacta a nuestro equipo</span>
+                          <span className="hidden lg:inline">Solicitar contacto</span>
+                        </>
+                      )}
+                    </button>
+                  </form>
+                </>
+              )}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* I. Footer */}
+      <footer className="bg-surface border-t border-outline-variant/60 pt-gutter-xl lg:pt-section-sm pb-24">
+        <div className="max-w-6xl mx-auto px-gutter-md lg:px-gutter-xl flex flex-col gap-gutter-lg lg:gap-gutter-xl">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-gutter-xl">
+            <div className="lg:col-span-4 flex flex-col gap-gutter-md">
+              <div className="flex items-center gap-gutter-sm">
+                <BrandMark size={32} />
+                <span className="font-headline text-title-md text-on-surface">
+                  Novaway Services LLC
+                </span>
+              </div>
+              <p className="hidden lg:block font-body text-body-sm text-on-surface-variant text-pretty">
+                Empresa especializada en gestión administrativa, organización documental y seguimiento de procesos migratorios en Estados Unidos.
+              </p>
+            </div>
+
+            <div className="hidden lg:flex lg:col-span-2 flex-col gap-gutter-sm">
+              <h4 className="font-label text-label-md text-on-surface">
+                Navegación
+              </h4>
+              <a
+                href="#inicio"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection('inicio');
+                }}
+                className="font-body text-body-sm text-on-surface-variant hover:text-secondary"
+              >
+                Inicio
+              </a>
+              <a
+                href="#nosotros"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection('nosotros');
+                }}
+                className="font-body text-body-sm text-on-surface-variant hover:text-secondary"
+              >
+                Nosotros
+              </a>
+              <a
+                href="#servicios"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection('servicios');
+                }}
+                className="font-body text-body-sm text-on-surface-variant hover:text-secondary"
+              >
+                Servicios
+              </a>
+              <a
+                href="#blog"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection('blog');
+                }}
+                className="font-body text-body-sm text-on-surface-variant hover:text-secondary"
+              >
+                Blog
+              </a>
+              <a
+                href="#contacto"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToContactAndFocus();
+                }}
+                className="font-body text-body-sm text-on-surface-variant hover:text-secondary"
+              >
+                Contacto
+              </a>
+            </div>
+
+            <div className="hidden lg:flex lg:col-span-3 flex-col gap-gutter-sm">
+              <h4 className="font-label text-label-md text-on-surface">
+                Servicios
+              </h4>
+              <button
+                type="button"
+                onClick={() => setSelectedService(SERVICES[0])}
+                className="text-left font-body text-body-sm text-on-surface-variant hover:text-secondary cursor-pointer"
+              >
+                Asilo y VAWA
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedService(SERVICES[1])}
+                className="text-left font-body text-body-sm text-on-surface-variant hover:text-secondary cursor-pointer"
+              >
+                Ajuste de estatus y Residencia
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedService(SERVICES[2])}
+                className="text-left font-body text-body-sm text-on-surface-variant hover:text-secondary cursor-pointer"
+              >
+                Peticiones familiares
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedService(SERVICES[3])}
+                className="text-left font-body text-body-sm text-on-surface-variant hover:text-secondary cursor-pointer"
+              >
+                Permisos de trabajo
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedService(SERVICES[6])}
+                className="text-left font-body text-body-sm text-on-surface-variant hover:text-secondary cursor-pointer"
+              >
+                Apelaciones migratorias
+              </button>
+            </div>
+
+            <div className="hidden lg:flex lg:col-span-3 flex-col gap-gutter-sm">
+              <h4 className="font-label text-label-md text-on-surface">
+                Contacto
+              </h4>
+              <a
+                href="mailto:contacto@novawayservices.com"
+                className="font-body text-body-sm text-on-surface-variant hover:text-secondary"
+              >
+                contacto@novawayservices.com
+              </a>
+              <span className="font-body text-body-sm text-on-surface-variant tabular-nums">
+                +1 (305) 555-0148
+              </span>
+              <span className="font-body text-body-sm text-on-surface-variant">
+                Miami, Florida — Atención nacional
+              </span>
+              <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+                <button
+                  type="button"
+                  onClick={() => scrollToContactAndFocus()}
+                  className="font-label text-label-sm text-secondary hover:text-azul-marino cursor-pointer"
+                >
+                  Instagram
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToContactAndFocus()}
+                  className="font-label text-label-sm text-secondary hover:text-azul-marino cursor-pointer"
+                >
+                  Facebook
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToContactAndFocus()}
+                  className="font-label text-label-sm text-secondary hover:text-azul-marino cursor-pointer"
+                >
+                  LinkedIn
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-surface-container-low rounded p-gutter-md border border-outline-variant/50">
+            <p className="font-body text-body-sm text-on-surface-variant text-pretty">
+              Novaway Services ofrece servicios de gestión administrativa y documental. No presta asesoría ni representación legal. Los servicios jurídicos son proporcionados por abogados independientes.
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pt-gutter-sm border-t border-outline-variant/40">
+            <span className="hidden sm:inline font-label text-label-sm text-on-surface-variant">
+              © 2026 Novaway Services LLC. Todos los derechos reservados.
+            </span>
+            <div className="flex flex-wrap items-center gap-gutter-md lg:gap-gutter-lg">
+              <button
+                type="button"
+                onClick={() => setInfoModalMode('privacy')}
+                className="font-label text-label-sm text-on-surface-variant hover:text-secondary cursor-pointer"
+              >
+                Política de privacidad
+              </button>
+              <button
+                type="button"
+                onClick={() => setInfoModalMode('terms')}
+                className="font-label text-label-sm text-on-surface-variant hover:text-secondary cursor-pointer"
+              >
+                Términos y condiciones
+              </button>
+              <span className="lg:hidden font-label text-label-sm text-on-surface-variant">
+                contacto@novawayservices.com
+              </span>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      {/* Botón flotante de WhatsApp */}
+      <WhatsAppWidget
+        onPrefillContact={(serviceTitle) => scrollToContactAndFocus(serviceTitle)}
+      />
+
+      {/* Modales interactivos */}
+      <ServiceModal
+        service={selectedService}
+        onClose={() => setSelectedService(null)}
+        onSelectForContact={(serviceTitle) => {
+          setSelectedService(null);
+          scrollToContactAndFocus(serviceTitle);
+        }}
+      />
+
+      <BlogModal
+        activeArticle={activeArticle}
+        showArchive={showBlogArchive}
+        onSelectArticle={(article) => {
+          setShowBlogArchive(false);
+          setActiveArticle(article);
+        }}
+        onClose={() => {
+          setActiveArticle(null);
+          setShowBlogArchive(false);
+        }}
+        onScheduleConsultation={() => {
+          setActiveArticle(null);
+          setShowBlogArchive(false);
+          scrollToContactAndFocus();
+        }}
+      />
+
+      <FaqModal
+        mode={infoModalMode}
+        onClose={() => setInfoModalMode(null)}
+        onNavigateContact={() => {
+          setInfoModalMode(null);
+          scrollToContactAndFocus();
+        }}
+      />
+    </div>
+  );
+}
